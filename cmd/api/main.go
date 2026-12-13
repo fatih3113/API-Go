@@ -29,6 +29,11 @@ func main() {
 	productService := services.NewProductService(productRepo, categoryRepo)
 	productHandler := handlers.NewProductHandler(productService)
 
+
+	// USer
+	userRepo := repositories.NewUserRepository(db)
+	userService := services.NewUserService(userRepo)
+	userHandler := handlers.NewUserHandler(userService)
 	r := gin.Default()
 
 	r.GET("/health", func(c *gin.Context) {
@@ -38,6 +43,7 @@ func main() {
 	api := r.Group("/api/v1")
 	routes.RegisterCategoryRoutes(api, categoryHandler)
 	routes.RegisterProductRoutes(api, productHandler)
+	routes.RegisterUserRoutes(api, userHandler) // di bawah RegisterProductRoutes
 
 	log.Println("server jalan di http://localhost:" + cfg.AppPort)
 	log.Fatal(r.Run(":" + cfg.AppPort))
