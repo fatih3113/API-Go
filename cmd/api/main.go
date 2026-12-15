@@ -3,10 +3,13 @@ package main
 import (
 	"log"
 	"net/http"
+	"time"
 
+	"notes_api/internal/auth"
 	"notes_api/internal/config"
 	"notes_api/internal/database"
 	"notes_api/internal/handlers"
+	"notes_api/internal/middleware"
 	"notes_api/internal/repositories"
 	"notes_api/internal/routes"
 	"notes_api/internal/services"
@@ -16,8 +19,19 @@ import (
 
 func main() {
 	cfg := config.Load()
+
+	if len(cfg.JWTSecret) < 32 {
+		log.Fatal("JWT_SECRET minimal 32 karakter")
+	}
+
 	db := database.Connect(cfg)
 	database.Migrate(db)
+	database.SeedAdmin(db, cfg.AdminEmail, cfg.AdminPassword)
+
+	tokenManager := auth.NewTokenManager(
+		cfg.JWTSecret,
+		time.Duration(cfg.JWTExpireHours)*time.Hour,
+	)
 
 	// Category
 	categoryRepo := repositories.NewCategoryRepository(db)
@@ -29,13 +43,15 @@ func main() {
 	productService := services.NewProductService(productRepo, categoryRepo)
 	productHandler := handlers.NewProductHandler(productService)
 
-
-	// USer
+	// User
 	userRepo := repositories.NewUserRepository(db)
 	userService := services.NewUserService(userRepo)
 	userHandler := handlers.NewUserHandler(userService)
 
-	
+	// Auth (register & login)
+	authService := services.NewAuthService(userRepo, userService, tokenManager)
+	authHandler := handlers.NewAuthHandler(authService)
+
 	r := gin.Default()
 
 	r.GET("/health", func(c *gin.Context) {
@@ -43,10 +59,19 @@ func main() {
 	})
 
 	api := r.Group("/api/v1")
-	routes.RegisterCategoryRoutes(api, categoryHandler)
-	routes.RegisterProductRoutes(api, productHandler)
-	routes.RegisterUserRoutes(api, userHandler) // di bawah RegisterProductRoutes
-	
+
+	// Group khusus admin: wajib login + role admin
+	admin := api.Group("", middleware.AuthRequired(tokenManager), middleware.AdminOnly())
+
+	// Route publik
+	routes.RegisterAuthRoutes(api, authHandler)
+
+	// Katalog: GET terbuka untuk semua, POST/PUT/DELETE hanya admin
+	routes.RegisterCategoryRoutes(api, admin, categoryHandler)
+	routes.RegisterProductRoutes(api, admin, productHandler)
+
+	// Manajemen user: hanya admin
+	routes.RegisterUserRoutes(admin, userHandler)
 
 	log.Println("server jalan di http://localhost:" + cfg.AppPort)
 	log.Fatal(r.Run(":" + cfg.AppPort))
