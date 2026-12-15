@@ -6,13 +6,14 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func RegisterCategoryRoutes(rg *gin.RouterGroup, h *handlers.CategoryHandler) {
-	categories := rg.Group("/categories")
-	{
-		categories.POST("", h.Create)
-		categories.GET("", h.GetAll)
-		categories.GET("/:id", h.GetByID)
-		categories.PUT("/:id", h.Update)
-		categories.DELETE("/:id", h.Delete)
-	}
+// public: group tanpa login. admin: group yang dipasangi AuthRequired + AdminOnly.
+func RegisterCategoryRoutes(public, admin *gin.RouterGroup, h *handlers.CategoryHandler) {
+	// Siapa pun boleh melihat kategori
+	public.GET("/categories", h.GetAll)
+	public.GET("/categories/:id", h.GetByID)
+
+	// Hanya admin yang boleh mengubah
+	admin.POST("/categories", h.Create)
+	admin.PUT("/categories/:id", h.Update)
+	admin.DELETE("/categories/:id", h.Delete)
 }
