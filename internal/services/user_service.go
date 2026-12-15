@@ -96,6 +96,7 @@ func (s *userService) Create(input CreateUserInput) (*models.User, error) {
 		Password: hashed,
 		Phone:    input.Phone,
 		Address:  input.Address,
+		Role:     models.RoleCustomer, // user baru selalu customer, role tidak boleh dari input
 	}
 	if err := s.repo.Create(user); err != nil {
 		return nil, err
