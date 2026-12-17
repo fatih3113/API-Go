@@ -26,7 +26,7 @@ type ProductInput struct {
 
 type ProductService interface {
 	Create(input ProductInput) (*models.Product, error)
-	GetAll() ([]models.Product, error)
+	GetAll(query ProductQuery) (*PaginatedProducts, error)
 	GetByID(id uint) (*models.Product, error)
 	Update(id uint, input ProductInput) (*models.Product, error)
 	Delete(id uint) error
@@ -82,10 +82,6 @@ func (s *productService) Create(input ProductInput) (*models.Product, error) {
 
 	// ambil ulang supaya data Category ikut terisi di respons
 	return s.GetByID(product.ID)
-}
-
-func (s *productService) GetAll() ([]models.Product, error) {
-	return s.repo.FindAll()
 }
 
 func (s *productService) GetByID(id uint) (*models.Product, error) {
