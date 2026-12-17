@@ -1,3 +1,4 @@
+
 package services
 
 import (
@@ -9,8 +10,13 @@ import (
 )
 
 var (
-	ErrInvalidSort       = errors.New("sort tidak valid, pilihan: newest, oldest, price_asc, price_desc, name_asc, name_desc")
-	ErrInvalidPriceRange = errors.New("min_price tidak boleh lebih besar dari max_price")
+	ErrInvalidSort = errors.New(
+		"sort tidak valid, pilihan: newest, oldest, price_asc, price_desc, name_asc, name_desc",
+	)
+
+	ErrInvalidPriceRange = errors.New(
+		"min_price tidak boleh lebih besar dari max_price",
+	)
 )
 
 const (
@@ -18,9 +24,7 @@ const (
 	defaultListLimit = 10
 )
 
-// Whitelist urutan. Hanya nilai di sebelah kanan yang pernah masuk ke SQL,
-// jadi input user tidak bisa dipakai untuk SQL injection lewat parameter sort.
-// "id" ditambahkan sebagai pembeda supaya urutan antarhalaman stabil.
+// Whitelist sorting
 var productSortOptions = map[string]string{
 	"newest":     "created_at DESC, id DESC",
 	"oldest":     "created_at ASC, id ASC",
@@ -30,7 +34,7 @@ var productSortOptions = map[string]string{
 	"name_desc":  "name DESC, id DESC",
 }
 
-// ProductQuery adalah query string untuk GET /products.
+// ProductQuery
 type ProductQuery struct {
 	Page       int    `form:"page" binding:"omitempty,gte=1"`
 	Limit      int    `form:"limit" binding:"omitempty,gte=1,lte=100"`
@@ -42,6 +46,7 @@ type ProductQuery struct {
 	Sort       string `form:"sort"`
 }
 
+// Pagination metadata
 type PaginationMeta struct {
 	Page       int   `json:"page"`
 	Limit      int   `json:"limit"`
@@ -49,11 +54,13 @@ type PaginationMeta struct {
 	TotalPages int   `json:"total_pages"`
 }
 
+// Paginated Products
 type PaginatedProducts struct {
 	Data []models.Product `json:"data"`
 	Meta PaginationMeta   `json:"meta"`
 }
 
+// Membuat pagination metadata
 func newPaginationMeta(page, limit int, total int64) PaginationMeta {
 	return PaginationMeta{
 		Page:       page,
@@ -63,16 +70,25 @@ func newPaginationMeta(page, limit int, total int64) PaginationMeta {
 	}
 }
 
-// escapeLike menetralkan karakter khusus LIKE (% dan _) di input pencarian.
+// Escape karakter khusus LIKE
 func escapeLike(s string) string {
-	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
+	return strings.NewReplacer(
+		`\`, `\\`,
+		`%`, `\%`,
+		`_`, `\_`,
+	).Replace(s)
 }
 
-func (s *productService) GetAll(q ProductQuery) (*PaginatedProducts, error) {
+// Get All Products
+func (s *productService) GetAll(
+	q ProductQuery,
+) (*PaginatedProducts, error) {
+
 	page := q.Page
 	if page < 1 {
 		page = defaultListPage
 	}
+
 	limit := q.Limit
 	if limit < 1 {
 		limit = defaultListLimit
@@ -82,15 +98,20 @@ func (s *productService) GetAll(q ProductQuery) (*PaginatedProducts, error) {
 	if sortKey == "" {
 		sortKey = "newest"
 	}
+
 	orderBy, ok := productSortOptions[sortKey]
 	if !ok {
 		return nil, ErrInvalidSort
 	}
 
-	if q.MinPrice != nil && q.MaxPrice != nil && *q.MinPrice > *q.MaxPrice {
+	// Validasi rentang harga
+	if q.MinPrice != nil &&
+		q.MaxPrice != nil &&
+		*q.MinPrice > *q.MaxPrice {
 		return nil, ErrInvalidPriceRange
 	}
 
+	// Membuat filter
 	filter := repositories.ProductFilter{
 		CategoryID: q.CategoryID,
 		Gender:     strings.TrimSpace(q.Gender),
@@ -100,15 +121,19 @@ func (s *productService) GetAll(q ProductQuery) (*PaginatedProducts, error) {
 		Limit:      limit,
 		Offset:     (page - 1) * limit,
 	}
+
+	// Search
 	if search := strings.TrimSpace(q.Search); search != "" {
 		filter.Search = "%" + escapeLike(search) + "%"
 	}
 
+	// Ambil data dari repository
 	products, total, err := s.repo.FindAll(filter)
 	if err != nil {
 		return nil, err
 	}
 
+	// Response
 	return &PaginatedProducts{
 		Data: products,
 		Meta: newPaginationMeta(page, limit, total),
