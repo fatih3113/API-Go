@@ -27,7 +27,13 @@ func Connect(cfg *config.Config) *gorm.DB {
 }
 
 func Migrate(db *gorm.DB) {
-	err := db.AutoMigrate(&models.Category{}, &models.Product{}, &models.User{})
+	err := db.AutoMigrate(
+		&models.Category{},
+		&models.Product{},
+		&models.User{},
+		&models.Cart{},
+		&models.CartItem{},
+	)
 	if err != nil {
 		log.Fatal("gagal migrasi: ", err)
 	}
