@@ -52,6 +52,11 @@ func main() {
 	authService := services.NewAuthService(userRepo, userService, tokenManager)
 	authHandler := handlers.NewAuthHandler(authService)
 
+	// Cart
+	cartRepo := repositories.NewCartRepository(db)
+	cartService := services.NewCartService(cartRepo, productRepo)
+	cartHandler := handlers.NewCartHandler(cartService)
+
 	r := gin.Default()
 
 	r.GET("/health", func(c *gin.Context) {
@@ -59,6 +64,9 @@ func main() {
 	})
 
 	api := r.Group("/api/v1")
+
+	// Group user yang sudah login
+	authed := api.Group("", middleware.AuthRequired(tokenManager))
 
 	// Group khusus admin: wajib login + role admin
 	admin := api.Group("", middleware.AuthRequired(tokenManager), middleware.AdminOnly())
@@ -69,6 +77,9 @@ func main() {
 	// Katalog: GET terbuka untuk semua, POST/PUT/DELETE hanya admin
 	routes.RegisterCategoryRoutes(api, admin, categoryHandler)
 	routes.RegisterProductRoutes(api, admin, productHandler)
+
+	// Keranjang belanja: wajib login
+	routes.RegisterCartRoutes(authed, cartHandler)
 
 	// Manajemen user: hanya admin
 	routes.RegisterUserRoutes(admin, userHandler)
