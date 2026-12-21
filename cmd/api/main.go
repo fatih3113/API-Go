@@ -57,6 +57,16 @@ func main() {
 	cartService := services.NewCartService(cartRepo, productRepo)
 	cartHandler := handlers.NewCartHandler(cartService)
 
+	// Order
+	orderRepo := repositories.NewOrderRepository(db)
+	orderService := services.NewOrderService(orderRepo)
+	orderHandler := handlers.NewOrderHandler(orderService)
+
+	// Payment (butuh orderRepo untuk validasi order_id)
+	paymentRepo := repositories.NewPaymentRepository(db)
+	paymentService := services.NewPaymentService(paymentRepo, orderRepo)
+	paymentHandler := handlers.NewPaymentHandler(paymentService)
+
 	r := gin.Default()
 
 	r.GET("/health", func(c *gin.Context) {
@@ -80,6 +90,10 @@ func main() {
 
 	// Keranjang belanja: wajib login
 	routes.RegisterCartRoutes(authed, cartHandler)
+
+	// Pesanan & pembayaran: customer untuk miliknya, admin untuk semua
+	routes.RegisterOrderRoutes(authed, admin, orderHandler)
+	routes.RegisterPaymentRoutes(authed, admin, paymentHandler)
 
 	// Manajemen user: hanya admin
 	routes.RegisterUserRoutes(admin, userHandler)
