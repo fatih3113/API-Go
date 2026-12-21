@@ -33,6 +33,9 @@ func Migrate(db *gorm.DB) {
 		&models.User{},
 		&models.Cart{},
 		&models.CartItem{},
+		&models.Order{},
+		&models.OrderItem{},
+		&models.Payment{},
 	)
 	if err != nil {
 		log.Fatal("gagal migrasi: ", err)
