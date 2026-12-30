@@ -67,6 +67,11 @@ func main() {
 	paymentService := services.NewPaymentService(paymentRepo, orderRepo)
 	paymentHandler := handlers.NewPaymentHandler(paymentService)
 
+	// Shipment (butuh orderRepo untuk validasi order_id)
+	shipmentRepo := repositories.NewShipmentRepository(db)
+	shipmentService := services.NewShipmentService(shipmentRepo, orderRepo)
+	shipmentHandler := handlers.NewShipmentHandler(shipmentService)
+
 	r := gin.Default()
 
 	r.GET("/health", func(c *gin.Context) {
@@ -91,9 +96,10 @@ func main() {
 	// Keranjang belanja: wajib login
 	routes.RegisterCartRoutes(authed, cartHandler)
 
-	// Pesanan & pembayaran: customer untuk miliknya, admin untuk semua
+	// Pesanan, pembayaran & pengiriman: customer untuk miliknya, admin untuk semua
 	routes.RegisterOrderRoutes(authed, admin, orderHandler)
 	routes.RegisterPaymentRoutes(authed, admin, paymentHandler)
+	routes.RegisterShipmentRoutes(authed, admin, shipmentHandler)
 
 	// Manajemen user: hanya admin
 	routes.RegisterUserRoutes(admin, userHandler)
