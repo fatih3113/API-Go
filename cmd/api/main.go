@@ -72,6 +72,11 @@ func main() {
 	shipmentService := services.NewShipmentService(shipmentRepo, orderRepo)
 	shipmentHandler := handlers.NewShipmentHandler(shipmentService)
 
+	// Review (butuh orderRepo untuk validasi pesanan completed)
+	reviewRepo := repositories.NewReviewRepository(db)
+	reviewService := services.NewReviewService(reviewRepo, orderRepo)
+	reviewHandler := handlers.NewReviewHandler(reviewService)
+
 	r := gin.Default()
 
 	r.GET("/health", func(c *gin.Context) {
@@ -100,6 +105,9 @@ func main() {
 	routes.RegisterOrderRoutes(authed, admin, orderHandler)
 	routes.RegisterPaymentRoutes(authed, admin, paymentHandler)
 	routes.RegisterShipmentRoutes(authed, admin, shipmentHandler)
+
+	// Ulasan produk: GET publik, POST/DELETE wajib login
+	routes.RegisterReviewRoutes(api, authed, reviewHandler)
 
 	// Manajemen user: hanya admin
 	routes.RegisterUserRoutes(admin, userHandler)
